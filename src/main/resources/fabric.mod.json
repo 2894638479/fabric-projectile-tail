@@ -15,12 +15,6 @@
 	"icon": "assets/projectile-tail/icon.png",
 	"environment": "*",
 	"entrypoints": {
-		"main": [
-			{
-				"value": "name.projectiletail.ProjectileTail",
-				"adapter": "kotlin"
-			}
-		],
 		"client": [
 			{
 				"value": "name.projectiletail.ProjectileTailClient",
@@ -29,7 +23,6 @@
 		]
 	},
 	"mixins": [
-		"projectile-tail.mixins.json",
 		{
 			"config": "projectile-tail.client.mixins.json",
 			"environment": "client"
