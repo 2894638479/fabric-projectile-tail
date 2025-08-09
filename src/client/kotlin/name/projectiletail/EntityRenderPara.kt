@@ -1,13 +1,17 @@
 package name.projectiletail
 
+import net.minecraft.client.MinecraftClient
 import net.minecraft.client.render.OverlayTexture
 import net.minecraft.client.render.RenderLayer
+import net.minecraft.client.render.TexturedRenderLayers
 import net.minecraft.client.render.VertexConsumerProvider
+import net.minecraft.client.texture.SpriteAtlasTexture
 import net.minecraft.client.util.math.MatrixStack
 import net.minecraft.entity.Entity
 import net.minecraft.util.Identifier
 import net.minecraft.util.math.MathHelper
 import net.minecraft.util.math.Vec3d
+import java.awt.Color
 
 class EntityRenderPara<T: Entity>(
     val entity:T,
@@ -24,12 +28,17 @@ class EntityRenderPara<T: Entity>(
             it.historyPosQueue = this
         }
     }
-    fun render(delayTicks:Int){
-        val queue = entity.queue(delayTicks) ?: return
-        queue.checkOrAdd(entity.world.time, entity)
-        val list = queue.lastPointList(entity.world.time,10, partialTicks, 0.3)
-        val consumer = vertexConsumerProvider.getBuffer(RenderLayer
-            .getEntityAlpha(Identifier("textures/block/white_concrete.png")))
+    fun render(delayTicks:Int,width:Double,offsetY:Double = 0.0,color:T.()-> Color = {Color.WHITE}){
+        require(delayTicks > 1)
+        val queue = entity.queue(delayTicks + 1) ?: return
+        queue.checkOrAdd(entity.world.time, entity.pos.add(0.0,offsetY,0.0))
+        val list = queue.lastPointList(entity.world.time,delayTicks,partialTicks,width)
+        val consumer = vertexConsumerProvider.getBuffer(TexturedRenderLayers
+            .getEntityTranslucentCull())
+        val id = Identifier("block/white_concrete")
+        val atlas = MinecraftClient.getInstance().getSpriteAtlas(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).apply(id)
+        val atlasU = atlas.run {minU+maxU} / 2
+        val atlasV = atlas.run {minV+maxV} / 2
         matrixStack.push()
         matrixStack.translate(
             -MathHelper.lerp(partialTicks.toDouble(), entity.lastRenderX, entity.x),
@@ -38,10 +47,11 @@ class EntityRenderPara<T: Entity>(
         )
         val matrix = matrixStack.peek().positionMatrix
         val normalMatrix = matrixStack.peek().normalMatrix
+        val entityColor = entity.color()
         fun vertex(pos:Vec3d, normal:Vec3d){
             consumer.vertex(matrix,pos.x.toFloat(),pos.y.toFloat(),pos.z.toFloat())
-                .color(255, 255, 255, 128)
-                .texture(0.5f,0.5f)
+                .color(entityColor.red,entityColor.green,entityColor.blue, 100)
+                .texture(atlasU,atlasV)
                 .overlay(OverlayTexture.DEFAULT_UV)
                 .light(packedLightIn)
                 .normal(normalMatrix,normal.x.toFloat(),normal.y.toFloat(),normal.z.toFloat())
@@ -53,7 +63,7 @@ class EntityRenderPara<T: Entity>(
             val pos: Vec3d
         )
         fun RenderPos.vertex(normIndex:Int) =
-            vertex(this.pos.add(normList[normIndex].multiply(width)),normList[normIndex])
+            vertex(this.pos.add(normList[normIndex].multiply(this.width)),normList[normIndex])
         var prevV:Vec3d? = null
         list.map {
             fun Vec3d.normalizeOrNull() = normalize().takeUnless{ x==0.0&&y==0.0&&z==0.0 }
@@ -62,16 +72,16 @@ class EntityRenderPara<T: Entity>(
             val u = dir.crossProduct(toCross).normalizeOrNull()
                 ?: dir.crossProduct(Vec3d(1.0,1.0,0.0)).normalizeOrNull()
                 ?: dir.crossProduct(Vec3d(0.0,1.0,1.0)).normalize()
-            val v = dir.crossProduct(u).normalizeOrNull() ?: error("normalize failed")
+            val v = dir.crossProduct(u).normalize()
             prevV = v
             RenderPos(it.width,listOf(u,v,u.multiply(-1.0),v.multiply(-1.0)),it.pos)
         }.filterNotNull().zipWithNext { i,j ->
             require(i.normList.size == j.normList.size)
             (i.normList.indices + 0).zipWithNext { m,n ->
-                i.vertex(m)
                 i.vertex(n)
-                j.vertex(n)
+                i.vertex(m)
                 j.vertex(m)
+                j.vertex(n)
             }
         }
         matrixStack.pop()

@@ -8,11 +8,11 @@ class HistoryPosQueue(capacity:Int){
     private val array = Array<QueueItem?>(capacity){null}
     val size get() = array.size
     private var lastIndex = 0
-    fun checkOrAdd(tick: Long,entity: Entity){
+    fun checkOrAdd(tick: Long,pos:Vec3d){
         val index = (tick % array.size).toInt()
         val item = array[index]
         if(item?.tick != tick){
-            array[index] = QueueItem(tick,entity.pos)
+            array[index] = QueueItem(tick,pos)
             lastIndex = index
         }
     }
