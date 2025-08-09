@@ -28,7 +28,7 @@ class EntityRenderPara<T: Entity>(
             it.historyPosQueue = this
         }
     }
-    fun render(delayTicks:Int,width:Double,offsetY:Double = 0.0,color:T.()-> Color = {Color.WHITE}){
+    fun render(delayTicks:Int = 10,width:Double = 0.1,offsetY:Double = 0.0,color:T.()-> Color = {Color.WHITE}){
         require(delayTicks > 1)
         val queue = entity.queue(delayTicks + 1) ?: return
         queue.checkOrAdd(entity.world.time, entity.pos.add(0.0,offsetY,0.0))
