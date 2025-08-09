@@ -3,17 +3,17 @@
 	"id": "projectile-tail",
 	"version": "${version}",
 	"name": "Projectile Tail",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "给投掷物、掉落物添加拖尾。纯客户端",
 	"authors": [
-		"Me!"
+		"2894638479"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/2894638479/fabric-projectile-tail",
+		"sources": "https://github.com/2894638479/fabric-projectile-tail"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/projectile-tail/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
 		"client": [
 			{
